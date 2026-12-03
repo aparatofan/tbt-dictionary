@@ -209,6 +209,8 @@
 		const body = new URLSearchParams();
 		body.append( 'action', AUDIO.action );
 		body.append( 'nonce', AUDIO.nonce );
+		// Which AI Keys audio key pays, and which Spend line counts it (0.5.0).
+		body.append( 'tool', 'dictionary' );
 		body.append( 'text', text );
 		return fetch( AUDIO.url, {
 			method: 'POST',
