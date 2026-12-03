@@ -26,6 +26,9 @@ class TBTDIC_AI {
 	const DEFAULT_MODEL = 'gpt-4o-mini';
 	const TIMEOUT       = 15;
 
+	/** Through TBT → AI Keys a reasoning model needs a little longer (0.4.0). */
+	const HUB_TIMEOUT = 30;
+
 	/** Swipe's option names, read only as a fallback. Never written. */
 	const SWIPE_KEY_OPTION   = 'tbts_api_key';
 	const SWIPE_MODEL_OPTION = 'tbts_model';
@@ -36,6 +39,16 @@ class TBTDIC_AI {
 
 	/** Prefix for the per-day counter user meta key. */
 	const COUNT_META_PREFIX = 'tbtdic_ai_count_';
+
+	/**
+	 * Whether TBT → AI Keys (TBT Hub 1.7.0+) holds a key for Dictionary.
+	 * When it does, every fill-in goes through Hub; otherwise the old path.
+	 *
+	 * @return bool
+	 */
+	public static function uses_hub() {
+		return class_exists( 'TBT_AI' ) && TBT_AI::has_key( 'dictionary' );
+	}
 
 	/**
 	 * The key in use: this plugin's own, else Swipe's, else ''.
@@ -164,7 +177,7 @@ class TBTDIC_AI {
 	 */
 	public static function fill( $user_id, array $word, $use_limit = true ) {
 		try {
-			if ( '' === self::api_key() ) {
+			if ( ! self::uses_hub() && '' === self::api_key() ) {
 				return array( 'ai_status' => 'failed' );
 			}
 			if ( $use_limit && self::over_limit( $user_id ) ) {
@@ -211,6 +224,28 @@ class TBTDIC_AI {
 	 * @return string|null The message content, null on any failure.
 	 */
 	private static function chat( $system, $user ) {
+		// TBT Hub 1.7.0+ with a key in the Dictionary row of TBT → AI Keys:
+		// Dictionary's own key and model, the Anthropic backup and the spend
+		// log (0.4.0). No temperature: reasoning models (gpt-5 family) reject
+		// any value but the default, which is what broke the old path once
+		// Swipe's model became gpt-5.6-luna. A bigger token budget leaves
+		// room for the model's (low) reasoning.
+		if ( self::uses_hub() ) {
+			$result = TBT_AI::text(
+				'dictionary',
+				array(
+					'system'        => $system,
+					'user'          => $user,
+					'max_tokens'    => 1200,
+					'json'          => true,
+					'timeout'       => self::HUB_TIMEOUT,
+					'reasoning'     => 'low',
+					'default_model' => self::model(),
+				)
+			);
+			return is_wp_error( $result ) ? null : (string) $result['text'];
+		}
+
 		$response = wp_remote_post(
 			self::ENDPOINT,
 			array(

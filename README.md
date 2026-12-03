@@ -46,6 +46,7 @@ Adding a word from the glossary uses the usual `POST /words` (with `group_name`,
 
 **TBT → Dictionary Settings** (administrators; its own menu when TBT Hub is not active):
 
+- **TBT → AI Keys** (TBT Hub 1.7.0+, since 0.4.0) — when its Dictionary row has a key, the fill-in uses that key and model (no temperature, low reasoning effort, 30 s), the Anthropic backup when OpenAI fails, and every call shows in AI Keys → Spend. The two settings below are then only a fallback.
 - **OpenAI API key** — blank uses TBT Swipe's key. Enter `-` to remove a saved key. With no key anywhere, AI fill-in is off and words save as typed.
 - **Model** — blank uses TBT Swipe's model, else `gpt-4o-mini`.
 - **AI fill-ins per student per day** — default 100; 0 means no limit. Past the limit a word saves without AI.
